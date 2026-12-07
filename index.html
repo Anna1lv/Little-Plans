@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Plans</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="desk">
+  <!-- Calendário -->
+  <section class="planner" id="planner">
+    <header class="top">
+      <div class="brand"><span class="logo">Little Plans</span><span class="today-tag" id="todayTag"></span></div>
+      <div class="nav">
+        <button id="prev" aria-label="Mês anterior">‹</button>
+        <h1 id="monthTitle"></h1>
+        <button id="next" aria-label="Próximo mês">›</button>
+        <button id="goToday" class="pill">Hoje</button>
+        <button id="clearAll" class="pill ghost">Limpar tudo</button>
+      </div>
+    </header>
+    <div class="weekdays" id="weekdays"></div>
+    <div class="grid" id="grid"></div>
+    <div class="stickers-layer" id="stickersLayer"></div>
+  </section>
+
+  <!-- Lateral -->
+  <aside class="side">
+    <details open class="box" id="notesBox">
+      <summary>Post-its</summary>
+      <p class="hint">Arraste para um dia do calendário</p>
+      <div class="pad" id="pad"></div>
+      <button id="newNote" class="pill">+ Post-it personalizado</button>
+    </details>
+    <details open class="box">
+      <summary>Stickers</summary>
+      <p class="hint">Arraste para qualquer lugar. Duplo clique remove.</p>
+      <div class="sticker-tray" id="tray"></div>
+    </details>
+  </aside>
+</main>
+
+<!-- Modal de compromisso -->
+<div class="overlay" id="modal" hidden>
+  <form class="sheet" id="form">
+    <h2 id="modalTitle">Novo compromisso</h2>
+    <label>Título<input id="fTitle" required maxlength="60"></label>
+    <div class="row">
+      <label>Início<input id="fStart" type="time" required></label>
+      <label>Término <small>(opcional)</small><input id="fEnd" type="time"></label>
+    </div>
+    <label>Observações <small>(opcional)</small><textarea id="fDesc" rows="3"></textarea></label>
+    <div class="colors" id="fColors"></div>
+    <div class="actions">
+      <button type="button" id="fDelete" class="pill danger">Excluir</button>
+      <span class="grow"></span>
+      <button type="button" id="fCancel" class="pill ghost">Cancelar</button>
+      <button type="submit" class="pill">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal de post-it personalizado -->
+<div class="overlay" id="modal2" hidden>
+  <form class="sheet small" id="form2">
+    <h2>Novo post-it</h2>
+    <label>Nome da cor<input id="cName" required maxlength="14" placeholder="ex.: Pêssego"></label>
+    <label>Cor<input id="cColor" type="color" value="#ffd9c2"></label>
+    <div class="actions"><span class="grow"></span>
+      <button type="button" id="cCancel" class="pill ghost">Cancelar</button>
+      <button type="submit" class="pill">Criar</button></div>
+  </form>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
