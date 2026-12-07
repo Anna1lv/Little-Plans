@@ -7,13 +7,13 @@ const DEFAULT_COLORS = [
   { name: 'Rosa', hex: '#ffc9d9' }, { name: 'Amarelo', hex: '#fff1a8' },
   { name: 'Azul', hex: '#c4e3fb' }, { name: 'Verde', hex: '#c8f0dc' }, { name: 'Lilás', hex: '#e0d3fa' }
 ];
-const STICKERS = ['⭐', '💖', '🌸', '☁️', '☀️', '🎀', '😊', '☕', '📖', '🦋'];
+const STICKERS = ['⭐', '💖', '🌸', '☁️', '☀️', '🎀', '😊', '☕', '📖', '🦋', '🌷', '🍓', '🐱', '🧸', '🌈', '🍰', '✨', '🎧', '🌙', '🍀'];
 const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const WEEK = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
-let state = { events: [], stickers: [], colors: [] }; // stickers: {id, emoji, x, y, month} (x,y em % da folha)
+let state = { events: [], stickers: [], colors: [], custom: [] }; // stickers: {id, emoji|cid, x, y, month}; custom: {id, src}
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { alert('Armazenamento cheio: apague alguns stickers com foto.'); } };
 const allColors = () => [...DEFAULT_COLORS, ...state.colors];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = id => document.getElementById(id);
@@ -70,14 +70,15 @@ $('clearAll').onclick = () => {
 /* ===== Bandeja lateral ===== */
 function renderPad() {
   $('pad').innerHTML = allColors().map((c, i) =>
-    `<div class="pad-item" style="background:${c.hex}"><div class="note" data-color="${c.hex}" style="background:${c.hex};--r:${[-3, 2, -1, 3, -2][i % 5]}deg">${esc(c.name)}</div></div>`).join('');
+    `<div class="pad-item" style="background:${c.hex}"><div class="note" data-color="${c.hex}" style="background:${c.hex};--r:${[-3, 2, -1, 3, -2][i % 5]}deg">${esc(c.name)}</div>${i >= 5 ? `<button class="x" data-i="${i - 5}" aria-label="Apagar cor">×</button>` : ''}</div>`).join('');
 }
-$('tray').innerHTML = STICKERS.map(s => `<span class="sticker" data-emoji="${s}">${s}</span>`).join('');
+/* Bandeja de stickers: ver renderTray() mais abaixo */
 
 /* ===== Stickers colocados (posição em % da folha) ===== */
 function renderStickers() {
   $('stickersLayer').innerHTML = state.stickers.filter(s => s.month === monthKey())
-    .map(s => `<span class="sticker placed" data-sid="${s.id}" style="left:${s.x}%;top:${s.y}%">${s.emoji}</span>`).join('');
+    .map(s => { const c = s.cid && state.custom.find(k => k.id === s.cid);
+      return `<span class="sticker placed" data-sid="${s.id}" style="left:${s.x}%;top:${s.y}%">${c ? `<img src="${c.src}" draggable="false">` : s.emoji}</span>`; }).join('');
 }
 
 /* ===== Arrastar e soltar (pointer events: mouse + toque) ===== */
@@ -89,7 +90,7 @@ document.addEventListener('pointerdown', e => {
   let kind, data;
   if (t.closest('.pad')) { kind = 'newnote'; data = { color: t.dataset.color }; }
   else if (t.closest('.day')) { kind = 'event'; data = { id: t.dataset.id }; }
-  else if (t.closest('#tray')) { kind = 'newsticker'; data = { emoji: t.dataset.emoji }; }
+  else if (t.closest('#tray')) { kind = 'newsticker'; data = { emoji: t.dataset.emoji, cid: t.dataset.cid }; }
   else if (t.closest('#stickersLayer')) { kind = 'sticker'; data = { id: t.dataset.sid }; }
   else return;
   drag = { kind, data, el: t, sx: e.clientX, sy: e.clientY, ghost: null, over: null };
@@ -127,7 +128,7 @@ document.addEventListener('pointerup', e => {
     const r = $('planner').getBoundingClientRect();
     const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
     const x = ((e.clientX - r.left) / r.width * 100 - 1.5).toFixed(2), y = ((e.clientY - r.top) / r.height * 100 - 2).toFixed(2);
-    if (d.kind === 'newsticker' && inside) state.stickers.push({ id: uid(), emoji: d.data.emoji, x, y, month: monthKey() });
+    if (d.kind === 'newsticker' && inside) state.stickers.push({ id: uid(), emoji: d.data.emoji, cid: d.data.cid, x, y, month: monthKey() });
     if (d.kind === 'sticker') {
       if (inside) Object.assign(state.stickers.find(s => s.id === d.data.id), { x, y });
       else state.stickers = state.stickers.filter(s => s.id !== d.data.id); // soltar fora remove
@@ -193,4 +194,95 @@ $('form2').onsubmit = e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('modal2').hidden = true; } });
 
 /* ===== Início ===== */
-renderWeekdays(); renderPad(); renderGrid();
+renderWeekdays(); renderPad(); renderTray(); renderGrid();
+
+/* ===== Apagar post-its personalizados (cores criadas) ===== */
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('.x'); if (!b) return;
+  if (!confirm('Apagar este post-it? Compromissos já criados com essa cor continuam no calendário.')) return;
+  state.colors.splice(+b.dataset.i, 1); save(); renderPad();
+});
+
+/* ===== Bandeja de stickers (emojis + criados por você) ===== */
+function renderTray() {
+  $('tray').innerHTML = STICKERS.map(s => `<span class="sticker" data-emoji="${s}">${s}</span>`).join('') +
+    state.custom.map(c => `<span class="cwrap"><img class="sticker" src="${c.src}" data-cid="${c.id}" draggable="false">` +
+      `<button type="button" class="x" data-cid="${c.id}" aria-label="Apagar sticker">×</button></span>`).join('');
+}
+$('tray').addEventListener('click', e => {
+  const b = e.target.closest('.x'); if (!b || !confirm('Apagar este sticker (inclusive os já colados)?')) return;
+  state.custom = state.custom.filter(c => c.id !== b.dataset.cid);
+  state.stickers = state.stickers.filter(s => s.cid !== b.dataset.cid);
+  save(); renderTray(); renderStickers();
+});
+
+/* ===== Criador de stickers: foto + recorte em formas prontas ===== */
+const SHAPES = { circle: 'Círculo', heart: 'Coração', star: 'Estrela', square: 'Quadrado', flower: 'Flor' };
+const sk = { img: null, shape: 'circle', zoom: 1, ox: 0, oy: 0 };
+const sCv = $('sCanvas');
+
+/* Formas desenhadas numa caixa de 100x100 */
+function shapePath(name) {
+  const p = new Path2D();
+  if (name === 'circle') p.arc(50, 50, 48, 0, Math.PI * 2);
+  if (name === 'square') p.roundRect(3, 3, 94, 94, 24);
+  if (name === 'heart') return new Path2D('M50 92C8 62 0 36 18 16C33 1 50 12 50 26C50 12 67 1 82 16C100 36 92 62 50 92Z');
+  if (name === 'star') for (let i = 0; i < 10; i++) {
+    const a = (-90 + i * 36) * Math.PI / 180, r = i % 2 ? 24 : 50;
+    p[i ? 'lineTo' : 'moveTo'](50 + r * Math.cos(a), 52 + r * Math.sin(a));
+  }
+  if (name === 'star') p.closePath();
+  if (name === 'flower') {
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = 50 + 29 * Math.cos(a), y = 50 + 29 * Math.sin(a); p.moveTo(x + 20, y); p.arc(x, y, 20, 0, Math.PI * 2); }
+    p.moveTo(80, 50); p.arc(50, 50, 30, 0, Math.PI * 2);
+  }
+  return p;
+}
+
+function drawSticker() {
+  const c = sCv.getContext('2d'), S = sCv.width, pad = 8, k = (S - 2 * pad) / 100, p = shapePath(sk.shape);
+  c.clearRect(0, 0, S, S); c.save(); c.translate(pad, pad); c.scale(k, k);
+  c.fillStyle = c.strokeStyle = '#fff'; c.lineWidth = 10; c.lineJoin = 'round';
+  c.fill(p); c.stroke(p);                      // borda branca de adesivo
+  if (sk.img) {
+    c.save(); c.clip(p);
+    const base = Math.max(100 / sk.img.width, 100 / sk.img.height) * sk.zoom, w = sk.img.width * base, h = sk.img.height * base;
+    c.drawImage(sk.img, 50 - w / 2 + sk.ox, 50 - h / 2 + sk.oy, w, h);
+    c.restore();
+  }
+  c.restore();
+}
+
+$('shapes').innerHTML = Object.entries(SHAPES).map(([k, n]) => `<button type="button" class="pill ghost" data-s="${k}">${n}</button>`).join('');
+const markShape = () => $('shapes').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === sk.shape));
+$('shapes').onclick = e => { const b = e.target.closest('button'); if (b) { sk.shape = b.dataset.s; markShape(); drawSticker(); } };
+
+$('sFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { Object.assign(sk, { img: im, zoom: 1, ox: 0, oy: 0 }); $('sZoom').value = 1; drawSticker(); }; im.src = r.result; };
+  r.readAsDataURL(f);
+};
+$('sZoom').oninput = e => { sk.zoom = +e.target.value; drawSticker(); };
+
+/* Arrastar a imagem dentro da forma para enquadrar */
+let pan = null;
+sCv.addEventListener('pointerdown', e => { pan = { x: e.clientX, y: e.clientY }; sCv.setPointerCapture(e.pointerId); });
+sCv.addEventListener('pointermove', e => {
+  if (!pan) return;
+  const k = (sCv.width - 16) / 100 * (sCv.width / sCv.getBoundingClientRect().width);
+  sk.ox += (e.clientX - pan.x) * (sCv.width / sCv.getBoundingClientRect().width) / k; sk.oy += (e.clientY - pan.y) * (sCv.width / sCv.getBoundingClientRect().width) / k;
+  pan = { x: e.clientX, y: e.clientY }; drawSticker();
+});
+sCv.addEventListener('pointerup', () => { pan = null; });
+
+const closeSticker = () => { $('modal3').hidden = true; };
+$('newSticker').onclick = () => { Object.assign(sk, { img: null, shape: 'circle', zoom: 1, ox: 0, oy: 0 }); $('form3').reset(); markShape(); drawSticker(); $('modal3').hidden = false; };
+$('sCancel').onclick = closeSticker;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSticker(); });
+$('form3').onsubmit = e => {
+  e.preventDefault();
+  if (!sk.img) { alert('Escolha uma imagem primeiro.'); return; }
+  state.custom.push({ id: uid(), src: sCv.toDataURL('image/png') });
+  save(); renderTray(); closeSticker();
+};
