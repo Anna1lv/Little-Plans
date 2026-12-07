@@ -78,7 +78,9 @@
 <div class="overlay" id="modal3" hidden>
   <form class="sheet small" id="form3">
     <h2>Criar sticker</h2>
-    <label>Imagem<input type="file" id="sFile" accept="image/*"></label>
+    <label>Imagem do computador<input type="file" id="sFile" accept="image/*"></label>
+    <button type="button" id="sPaste" class="pill ghost">📋 Colar imagem copiada</button>
+    <p class="hint">Copiou uma imagem? Aperte Ctrl+V aqui. No Windows, Win+V mostra seu histórico de cópias: escolha um item e ele entra sozinho.</p>
     <div class="shapes" id="shapes"></div>
     <canvas id="sCanvas" width="180" height="180"></canvas>
     <label>Zoom<input type="range" id="sZoom" min="1" max="4" step=".05" value="1"></label>
@@ -88,6 +90,17 @@
       <button type="submit" class="pill">Salvar sticker</button></div>
   </form>
 </div>
+<!-- Confirmação e avisos (no lugar dos popups do navegador) -->
+<div class="overlay" id="dlg" hidden>
+  <div class="sheet small confirm" role="alertdialog" aria-labelledby="dlgMsg">
+    <div class="bin">🗑️</div>
+    <p id="dlgMsg"></p>
+    <div class="actions"><span class="grow"></span>
+      <button type="button" id="dlgNo" class="pill ghost">Manter</button>
+      <button type="button" id="dlgOk" class="pill danger">Apagar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 <script src="script.js"></script>
 </body>
 </html>

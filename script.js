@@ -13,7 +13,7 @@ const WEEK = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 let state = { events: [], stickers: [], colors: [], custom: [] }; // stickers: {id, emoji|cid, x, y, month}; custom: {id, src}
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { alert('Armazenamento cheio: apague alguns stickers com foto.'); } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Armazenamento cheio: apague alguns stickers com foto.'); } };
 const allColors = () => [...DEFAULT_COLORS, ...state.colors];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const $ = id => document.getElementById(id);
@@ -63,8 +63,8 @@ function go(delta) {
 $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('goToday').onclick = () => go(0);
-$('clearAll').onclick = () => {
-  if (confirm('Remover todos os compromissos e stickers?')) { state.events = []; state.stickers = []; save(); renderGrid(); }
+$('clearAll').onclick = async () => {
+  if (await ask('Remover todos os compromissos e stickers colados?', 'Limpar tudo')) { state.events = []; state.stickers = []; save(); renderGrid(); }
 };
 
 /* ===== Bandeja lateral ===== */
@@ -197,9 +197,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
 renderWeekdays(); renderPad(); renderTray(); renderGrid();
 
 /* ===== Apagar post-its personalizados (cores criadas) ===== */
-$('pad').addEventListener('click', e => {
+$('pad').addEventListener('click', async e => {
   const b = e.target.closest('.x'); if (!b) return;
-  if (!confirm('Apagar este post-it? Compromissos já criados com essa cor continuam no calendário.')) return;
+  if (!(await ask('Apagar este post-it? Os compromissos já criados com essa cor continuam no calendário.'))) return;
   state.colors.splice(+b.dataset.i, 1); save(); renderPad();
 });
 
@@ -209,8 +209,8 @@ function renderTray() {
     state.custom.map(c => `<span class="cwrap"><img class="sticker" src="${c.src}" data-cid="${c.id}" draggable="false">` +
       `<button type="button" class="x" data-cid="${c.id}" aria-label="Apagar sticker">×</button></span>`).join('');
 }
-$('tray').addEventListener('click', e => {
-  const b = e.target.closest('.x'); if (!b || !confirm('Apagar este sticker (inclusive os já colados)?')) return;
+$('tray').addEventListener('click', async e => {
+  const b = e.target.closest('.x'); if (!b || !(await ask('Apagar este sticker? Os que já foram colados no calendário somem também.'))) return;
   state.custom = state.custom.filter(c => c.id !== b.dataset.cid);
   state.stickers = state.stickers.filter(s => s.cid !== b.dataset.cid);
   save(); renderTray(); renderStickers();
@@ -257,12 +257,7 @@ $('shapes').innerHTML = Object.entries(SHAPES).map(([k, n]) => `<button type="bu
 const markShape = () => $('shapes').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.s === sk.shape));
 $('shapes').onclick = e => { const b = e.target.closest('button'); if (b) { sk.shape = b.dataset.s; markShape(); drawSticker(); } };
 
-$('sFile').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => { const im = new Image(); im.onload = () => { Object.assign(sk, { img: im, zoom: 1, ox: 0, oy: 0 }); $('sZoom').value = 1; drawSticker(); }; im.src = r.result; };
-  r.readAsDataURL(f);
-};
+$('sFile').onchange = e => loadBlob(e.target.files[0]);
 $('sZoom').oninput = e => { sk.zoom = +e.target.value; drawSticker(); };
 
 /* Arrastar a imagem dentro da forma para enquadrar */
@@ -282,7 +277,47 @@ $('sCancel').onclick = closeSticker;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSticker(); });
 $('form3').onsubmit = e => {
   e.preventDefault();
-  if (!sk.img) { alert('Escolha uma imagem primeiro.'); return; }
+  if (!sk.img) { toast('Escolha ou cole uma imagem primeiro.'); return; }
   state.custom.push({ id: uid(), src: sCv.toDataURL('image/png') });
   save(); renderTray(); closeSticker();
 };
+
+/* ===== Carregar imagem (arquivo ou área de transferência) ===== */
+function loadBlob(f) {
+  if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { Object.assign(sk, { img: im, zoom: 1, ox: 0, oy: 0 }); $('sZoom').value = 1; drawSticker(); URL.revokeObjectURL(url); };
+  im.src = url;
+}
+/* Botão: lê a imagem copiada mais recentemente (o navegador não expõe o histórico inteiro) */
+$('sPaste').onclick = async () => {
+  try {
+    for (const it of await navigator.clipboard.read()) {
+      const t = it.types.find(x => x.startsWith('image/'));
+      if (t) { loadBlob(await it.getType(t)); return; }
+    }
+    toast('Nenhuma imagem copiada por enquanto.');
+  } catch (e) { toast('O navegador não liberou a leitura. Use Ctrl+V com o quadro aberto.'); }
+};
+/* Ctrl+V (ou item escolhido no Win+V) com o criador aberto */
+document.addEventListener('paste', e => {
+  if ($('modal3').hidden) return;
+  const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); loadBlob(f); } else toast('Nenhuma imagem encontrada no que foi colado.');
+});
+
+/* ===== Confirmação bonita e avisos (no lugar de confirm/alert) ===== */
+let dlgCancel = null, toastT;
+function ask(msg, okLabel = 'Apagar') {
+  return new Promise(res => {
+    $('dlgMsg').textContent = msg; $('dlgOk').textContent = okLabel; $('dlg').hidden = false; $('dlgNo').focus();
+    const done = v => { $('dlg').hidden = true; dlgCancel = null; res(v); };
+    $('dlgOk').onclick = () => done(true); $('dlgNo').onclick = () => done(false); dlgCancel = () => done(false);
+  });
+}
+$('dlg').addEventListener('pointerdown', e => { if (e.target === $('dlg') && dlgCancel) dlgCancel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgCancel) dlgCancel(); });
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3400);
+}
