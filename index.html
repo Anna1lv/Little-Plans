@@ -15,7 +15,7 @@
       <div class="brand"><span class="logo">Little Plans</span><span class="today-tag" id="todayTag"></span></div>
       <div class="nav">
         <button id="prev" aria-label="Mês anterior">‹</button>
-        <h1 id="monthTitle"></h1>
+        <div class="title-wrap"><h1><button type="button" id="monthTitle" class="title-btn" aria-haspopup="true"></button></h1><div class="monthpop" id="monthPop" hidden></div></div>
         <button id="next" aria-label="Próximo mês">›</button>
         <button id="goToday" class="pill">Hoje</button>
         <button id="clearAll" class="pill ghost">Limpar tudo</button>
@@ -49,10 +49,10 @@
     <h2 id="modalTitle">Novo compromisso</h2>
     <label>Título<input id="fTitle" required maxlength="60"></label>
     <div class="row">
-      <label>Início<input id="fStart" type="time" required></label>
-      <label>Término <small>(opcional)</small><input id="fEnd" type="time"></label>
+      <label><span>Início</span><input id="fStart" type="time" required></label>
+      <label><span>Término <small>(opcional)</small></span><input id="fEnd" type="time"></label>
     </div>
-    <label>Observações <small>(opcional)</small><textarea id="fDesc" rows="3"></textarea></label>
+    <label><span>Observações <small>(opcional)</small></span><textarea id="fDesc" rows="3"></textarea></label>
     <div class="colors" id="fColors"></div>
     <div class="actions">
       <button type="button" id="fDelete" class="pill danger">Excluir</button>
@@ -78,9 +78,12 @@
 <div class="overlay" id="modal3" hidden>
   <form class="sheet small" id="form3">
     <h2>Criar sticker</h2>
-    <label>Imagem do computador<input type="file" id="sFile" accept="image/*"></label>
-    <button type="button" id="sPaste" class="pill ghost">📋 Colar imagem copiada</button>
-    <p class="hint">Copiou uma imagem? Aperte Ctrl+V aqui. No Windows, Win+V mostra seu histórico de cópias: escolha um item e ele entra sozinho.</p>
+    <div class="picker">
+      <button type="button" id="sPick" class="drop">🖼️ Escolher imagem<small>clique para procurar ou cole com Ctrl+V</small></button>
+      <input type="file" id="sFile" accept="image/*" hidden>
+    </div>
+    
+    
     <div class="shapes" id="shapes"></div>
     <canvas id="sCanvas" width="180" height="180"></canvas>
     <label>Zoom<input type="range" id="sZoom" min="1" max="4" step=".05" value="1"></label>

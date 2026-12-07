@@ -63,6 +63,25 @@ function go(delta) {
 $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('goToday').onclick = () => go(0);
+
+/* ===== Seletor de mês e ano (clicar no título) ===== */
+let popYear = view.y;
+function jump(y, m) {
+  const g = $('grid'); g.classList.add('out');
+  setTimeout(() => { view = { y, m }; renderGrid(); g.classList.remove('out'); }, 200);
+}
+function renderMonthPop() {
+  $('monthPop').innerHTML = `<div class="yr"><button type="button" data-y="-1" aria-label="Ano anterior">‹</button><strong>${popYear}</strong><button type="button" data-y="1" aria-label="Próximo ano">›</button></div>` +
+    `<div class="months">${MONTHS.map((n, i) => `<button type="button" data-m="${i}" class="${popYear === view.y && i === view.m ? 'sel' : ''} ${popYear === now.getFullYear() && i === now.getMonth() ? 'cur' : ''}">${n.slice(0, 3)}</button>`).join('')}</div>`;
+}
+$('monthTitle').onclick = () => { popYear = view.y; renderMonthPop(); $('monthPop').hidden = !$('monthPop').hidden; };
+$('monthPop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.y) { popYear += +b.dataset.y; renderMonthPop(); }
+  if (b.dataset.m) { $('monthPop').hidden = true; jump(popYear, +b.dataset.m); }
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.title-wrap')) $('monthPop').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('monthPop').hidden = true; });
 $('clearAll').onclick = async () => {
   if (await ask('Remover todos os compromissos e stickers colados?', 'Limpar tudo')) { state.events = []; state.stickers = []; save(); renderGrid(); }
 };
@@ -289,21 +308,13 @@ function loadBlob(f) {
   im.onload = () => { Object.assign(sk, { img: im, zoom: 1, ox: 0, oy: 0 }); $('sZoom').value = 1; drawSticker(); URL.revokeObjectURL(url); };
   im.src = url;
 }
-/* Botão: lê a imagem copiada mais recentemente (o navegador não expõe o histórico inteiro) */
-$('sPaste').onclick = async () => {
-  try {
-    for (const it of await navigator.clipboard.read()) {
-      const t = it.types.find(x => x.startsWith('image/'));
-      if (t) { loadBlob(await it.getType(t)); return; }
-    }
-    toast('Nenhuma imagem copiada por enquanto.');
-  } catch (e) { toast('O navegador não liberou a leitura. Use Ctrl+V com o quadro aberto.'); }
-};
+/* Botão único: abre direto a janela de arquivos (Ctrl+V também cola, inclusive itens do Win+V) */
+$('sPick').onclick = () => $('sFile').click();
 /* Ctrl+V (ou item escolhido no Win+V) com o criador aberto */
 document.addEventListener('paste', e => {
   if ($('modal3').hidden) return;
   const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/'));
-  if (f) { e.preventDefault(); loadBlob(f); } else toast('Nenhuma imagem encontrada no que foi colado.');
+  if (f) { e.preventDefault(); loadBlob(f); };
 });
 
 /* ===== Confirmação bonita e avisos (no lugar de confirm/alert) ===== */

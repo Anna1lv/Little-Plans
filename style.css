@@ -147,3 +147,33 @@ img.sticker{width:38px;height:38px;object-fit:contain;display:block}
 .toast{position:fixed;left:50%;bottom:24px;z-index:800;max-width:min(420px,90vw);background:var(--butter);padding:10px 18px;border-radius:4px 4px 14px 4px;
   font-family:var(--hand);font-size:1.3rem;box-shadow:var(--shadow);transform:translate(-50%,30px) rotate(-1deg);opacity:0;pointer-events:none;transition:.3s}
 .toast.show{opacity:1;transform:translate(-50%,0) rotate(-1deg)}
+
+/* ===== Alinhamento dos campos do formulário ===== */
+.row{align-items:flex-end}
+.sheet label>span{display:block}
+
+/* ===== Seletor de mês e ano ===== */
+.title-wrap{position:relative}
+.nav h1{margin:0 4px}
+.title-btn{font:inherit;color:inherit;text-transform:capitalize;background:none;border:0;border-radius:14px;padding:2px 14px;cursor:pointer;transition:background .2s}
+.title-btn::after{content:" ▾";font-size:.9rem;color:var(--soft)}
+.title-btn:hover{background:#fff}
+.monthpop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:50;width:270px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow);animation:pop .25s}
+.yr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-family:var(--hand);font-size:1.7rem}
+.yr button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--warm);font-size:1.2rem;line-height:1;padding:0}
+.yr button:hover{background:var(--pink)}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.months button{border:1px solid transparent;background:var(--warm);border-radius:12px;padding:9px 0;font-weight:700;text-transform:capitalize;transition:transform .15s,background .15s}
+.months button:hover{background:var(--butter);transform:translateY(-2px)}
+.months button.cur{border-color:var(--pink)}
+.months button.sel{background:var(--pink)}
+
+/* ===== Escolher imagem (botão único) ===== */
+.picker{position:relative}
+.drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;border:2px dashed #dccdb5;border-radius:14px;background:#fff;font-weight:700;transition:background .2s,border-color .2s}
+.drop:hover{background:#fff7fa;border-color:#e3a0b8}
+.drop small{font-weight:400;color:var(--soft)}
+
+/* ===== Ajuste: sticker com foto mantém o tamanho enquanto é arrastado ===== */
+.ghost-drag.sticker img{width:62px;height:62px;display:block}
+img.sticker.ghost-drag{width:62px!important;height:62px!important}
