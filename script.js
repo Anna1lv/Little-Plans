@@ -20,6 +20,7 @@ const $ = id => document.getElementById(id);
 const pad2 = n => String(n).padStart(2, '0');
 const iso = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
 
+let justAdded = null; // id do sticker recém-colado (só ele anima)
 const now = new Date();
 let view = { y: now.getFullYear(), m: now.getMonth() };
 const monthKey = () => `${view.y}-${pad2(view.m + 1)}`;
@@ -95,9 +96,10 @@ function renderPad() {
 
 /* ===== Stickers colocados (posição em % da folha) ===== */
 function renderStickers() {
+  const fresh = justAdded; justAdded = null;
   $('stickersLayer').innerHTML = state.stickers.filter(s => s.month === monthKey())
     .map(s => { const c = s.cid && state.custom.find(k => k.id === s.cid);
-      return `<span class="sticker placed" data-sid="${s.id}" style="left:${s.x}%;top:${s.y}%">${c ? `<img src="${c.src}" draggable="false">` : s.emoji}</span>`; }).join('');
+      return `<span class="sticker placed${s.id === fresh ? ' new' : ''}" data-sid="${s.id}" style="left:${s.x}%;top:${s.y}%">${c ? `<img src="${c.src}" draggable="false">` : s.emoji}</span>`; }).join('');
 }
 
 /* ===== Arrastar e soltar (pointer events: mouse + toque) ===== */
@@ -123,6 +125,7 @@ document.addEventListener('pointermove', e => {
     const g = drag.el.cloneNode(true); g.classList.add('ghost-drag');
     g.style.width = drag.el.offsetWidth + 'px'; g.style.animation = 'none';
     document.body.appendChild(g); drag.ghost = g;
+    if (drag.kind.startsWith('new')) document.body.classList.add('dragging');
     if (drag.kind === 'event' || drag.kind === 'sticker') drag.el.style.opacity = .3;
   }
   drag.ghost.style.left = e.clientX - drag.ghost.offsetWidth / 2 + 'px';
@@ -134,7 +137,7 @@ document.addEventListener('pointermove', e => {
 
 document.addEventListener('pointerup', e => {
   if (!drag) return;
-  const d = drag; drag = null;
+  const d = drag; drag = null; document.body.classList.remove('dragging');
   d.over?.classList.remove('over');
   if (!d.ghost) { // foi só um clique
     if (d.kind === 'event') openModal({ id: d.data.id });
@@ -147,7 +150,7 @@ document.addEventListener('pointerup', e => {
     const r = $('planner').getBoundingClientRect();
     const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
     const x = ((e.clientX - r.left) / r.width * 100 - 1.5).toFixed(2), y = ((e.clientY - r.top) / r.height * 100 - 2).toFixed(2);
-    if (d.kind === 'newsticker' && inside) state.stickers.push({ id: uid(), emoji: d.data.emoji, cid: d.data.cid, x, y, month: monthKey() });
+    if (d.kind === 'newsticker' && inside) state.stickers.push({ id: (justAdded = uid()), emoji: d.data.emoji, cid: d.data.cid, x, y, month: monthKey() });
     if (d.kind === 'sticker') {
       if (inside) Object.assign(state.stickers.find(s => s.id === d.data.id), { x, y });
       else state.stickers = state.stickers.filter(s => s.id !== d.data.id); // soltar fora remove
@@ -332,3 +335,16 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3400);
 }
+
+/* ===== Gaveta do celular: abas Post-its / Stickers ===== */
+const side = document.querySelector('.side');
+document.querySelector('.dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  side.dataset.open = side.dataset.open === b.dataset.tab ? '' : b.dataset.tab;
+  document.querySelectorAll('.dock button').forEach(x => x.classList.toggle('on', x.dataset.tab === side.dataset.open));
+});
+/* Se o toque for cancelado pelo sistema, limpa o arrasto */
+document.addEventListener('pointercancel', () => {
+  if (drag) { drag.ghost?.remove(); drag.el.style.opacity = ''; drag.over?.classList.remove('over'); drag = null; }
+  document.body.classList.remove('dragging');
+});

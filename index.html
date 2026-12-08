@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Little Plans</title>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -28,13 +28,14 @@
 
   <!-- Lateral -->
   <aside class="side">
+    <div class="dock"><button type="button" data-tab="notes">📝 Post-its</button><button type="button" data-tab="stickers">🎀 Stickers</button></div>
     <details open class="box" id="notesBox">
       <summary>Post-its</summary>
       <p class="hint">Arraste para um dia do calendário</p>
       <div class="pad" id="pad"></div>
       <button id="newNote" class="pill">+ Post-it personalizado</button>
     </details>
-    <details open class="box">
+    <details open class="box" id="stickersBox">
       <summary>Stickers</summary>
       <p class="hint">Arraste para qualquer lugar. Duplo clique remove.</p>
       <div class="sticker-tray" id="tray"></div>
