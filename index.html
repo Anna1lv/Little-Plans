@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Little Plans</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Quicksand:wght@500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,6 +19,7 @@
         <button id="next" aria-label="Próximo mês">›</button>
         <button id="goToday" class="pill">Hoje</button>
         <button id="clearAll" class="pill ghost">Limpar tudo</button>
+        <button id="themeBtn" class="pill ghost">🎨 Temas</button>
       </div>
     </header>
     <div class="weekdays" id="weekdays"></div>
@@ -94,6 +95,15 @@
       <button type="submit" class="pill">Salvar sticker</button></div>
   </form>
 </div>
+<!-- Temas de cor -->
+<div class="overlay" id="modal4" hidden>
+  <div class="sheet small">
+    <h2>Temas</h2>
+    <div class="themes" id="themeList"></div>
+    <div class="actions"><span class="grow"></span><button type="button" id="themeClose" class="pill">Pronto</button></div>
+  </div>
+</div>
+
 <!-- Confirmação e avisos (no lugar dos popups do navegador) -->
 <div class="overlay" id="dlg" hidden>
   <div class="sheet small confirm" role="alertdialog" aria-labelledby="dlgMsg">

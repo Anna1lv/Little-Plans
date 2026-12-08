@@ -11,7 +11,7 @@ const STICKERS = ['⭐', '💖', '🌸', '☁️', '☀️', '🎀', '😊', '�
 const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const WEEK = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
-let state = { events: [], stickers: [], colors: [], custom: [] }; // stickers: {id, emoji|cid, x, y, month}; custom: {id, src}
+let state = { events: [], stickers: [], colors: [], custom: [], theme: 'pastel' }; // stickers: {id, emoji|cid, x, y, month}; custom: {id, src}
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Armazenamento cheio: apague alguns stickers com foto.'); } };
 const allColors = () => [...DEFAULT_COLORS, ...state.colors];
@@ -49,7 +49,7 @@ function renderGrid() {
 }
 
 const noteHTML = e =>
-  `<div class="note" data-id="${e.id}" style="background:${e.color}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small></div>`;
+  `<div class="note" data-id="${e.id}" style="background:${paint(e.color)}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small></div>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Troca de mês com transição suave */
@@ -90,7 +90,7 @@ $('clearAll').onclick = async () => {
 /* ===== Bandeja lateral ===== */
 function renderPad() {
   $('pad').innerHTML = allColors().map((c, i) =>
-    `<div class="pad-item" style="background:${c.hex}"><div class="note" data-color="${c.hex}" style="background:${c.hex};--r:${[-3, 2, -1, 3, -2][i % 5]}deg">${esc(c.name)}</div>${i >= 5 ? `<button class="x" data-i="${i - 5}" aria-label="Apagar cor">×</button>` : ''}</div>`).join('');
+    `<div class="pad-item" style="background:${paint(c.hex)}"><div class="note" data-color="${c.hex}" style="background:${paint(c.hex)};--r:${[-3, 2, -1, 3, -2][i % 5]}deg">${esc(labelOf(c, i))}</div>${i >= 5 ? `<button class="x" data-i="${i - 5}" aria-label="Apagar cor">×</button>` : ''}</div>`).join('');
 }
 /* Bandeja de stickers: ver renderTray() mais abaixo */
 
@@ -184,9 +184,9 @@ function openModal({ id, date, color }) {
   $('modal').hidden = false; $('fTitle').focus();
 }
 function pickColor(hex) {
-  pickedColor = hex; $('form').style.background = hex;
-  $('fColors').innerHTML = allColors().map(c =>
-    `<button type="button" class="swatch ${c.hex === hex ? 'sel' : ''}" style="background:${c.hex}" data-hex="${c.hex}" title="${esc(c.name)}"></button>`).join('');
+  pickedColor = hex; $('form').style.background = paint(hex);
+  $('fColors').innerHTML = allColors().map((c, i) =>
+    `<button type="button" class="swatch ${c.hex === hex ? 'sel' : ''}" style="background:${paint(c.hex)}" data-hex="${c.hex}" title="${esc(labelOf(c, i))}"></button>`).join('');
 }
 $('fColors').onclick = e => { const b = e.target.closest('.swatch'); if (b) pickColor(b.dataset.hex); };
 const closeModal = () => { $('modal').hidden = true; };
@@ -216,7 +216,7 @@ $('form2').onsubmit = e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('modal2').hidden = true; } });
 
 /* ===== Início ===== */
-renderWeekdays(); renderPad(); renderTray(); renderGrid();
+/* a inicialização acontece no fim do arquivo */
 
 /* ===== Apagar post-its personalizados (cores criadas) ===== */
 $('pad').addEventListener('click', async e => {
@@ -227,7 +227,7 @@ $('pad').addEventListener('click', async e => {
 
 /* ===== Bandeja de stickers (emojis + criados por você) ===== */
 function renderTray() {
-  $('tray').innerHTML = STICKERS.map(s => `<span class="sticker" data-emoji="${s}">${s}</span>`).join('') +
+  $('tray').innerHTML = [...(THEMES[state.theme]?.stickers || []), ...STICKERS].map(s => `<span class="sticker" data-emoji="${s}">${s}</span>`).join('') +
     state.custom.map(c => `<span class="cwrap"><img class="sticker" src="${c.src}" data-cid="${c.id}" draggable="false">` +
       `<button type="button" class="x" data-cid="${c.id}" aria-label="Apagar sticker">×</button></span>`).join('');
 }
@@ -348,3 +348,48 @@ document.addEventListener('pointercancel', () => {
   if (drag) { drag.ghost?.remove(); drag.el.style.opacity = ''; drag.over?.classList.remove('over'); drag = null; }
   document.body.classList.remove('dragging');
 });
+
+/* ===== Temas: cada tema tem paleta, fontes, formas, post-its e stickers próprios ===== */
+const THEMES = {
+  pastel:  { name: 'Pastel',  emoji: '🌸', tag: 'Delicado e doce',
+    sw: ['#fbf5ea', '#ffc9d9', '#c4e3fb', '#c8f0dc'], names: ['Rosa', 'Amarelo', 'Azul', 'Verde', 'Lilás'], stickers: [] },
+  dark:    { name: 'Escuro',  emoji: '🌙', tag: 'Noite aconchegante',
+    sw: ['#1d1a24', '#7a4a68', '#8fb4e0', '#f2a7c6'], names: ['Rosé', 'Ouro', 'Céu', 'Menta', 'Ametista'], stickers: ['🦉', '🔮', '🕯️', '🌌', '🪐'] },
+  neutral: { name: 'Minimal', emoji: '🤍', tag: 'Limpo e elegante',
+    sw: ['#eeedea', '#d9d7d0', '#d7dde2', '#6d6a63'], names: ['Blush', 'Areia', 'Névoa', 'Oliva', 'Pedra'], stickers: ['✏️', '📎', '📌', '🗓️', '✔️'] },
+  neon:    { name: 'Neon dev', emoji: '👾', tag: 'Gamer e terminal',
+    sw: ['#070812', '#ff2fd1', '#6ae6ff', '#00ffa3'], names: ['Pink', 'Limão', 'Ciano', 'Menta', 'Violeta'], stickers: ['🎮', '👾', '⚡', '💾', '🚀', '🔥'] },
+  sage:    { name: 'Natureza', emoji: '🌿', tag: 'Calmo e natural',
+    sw: ['#eef0e6', '#b9cfa5', '#f1e7b5', '#6b8f5a'], names: ['Samambaia', 'Mel', 'Névoa', 'Argila', 'Lavanda'], stickers: ['🌿', '🪴', '🍃', '🌻', '🐝', '🍄'] },
+  ocean:   { name: 'Oceano',  emoji: '🌊', tag: 'Fresco e sereno',
+    sw: ['#e8f1f7', '#a9d3ec', '#d6f0e8', '#2f7fb0'], names: ['Céu', 'Espuma', 'Areia', 'Coral', 'Pervinca'], stickers: ['🌊', '🐚', '⚓', '🐬', '🏝️', '⛵'] },
+  vintage: { name: 'Vintage', emoji: '📜', tag: 'Papel kraft retrô',
+    sw: ['#e9dcc3', '#e3b985', '#bdd0cf', '#a8582f'], names: ['Terracota', 'Mostarda', 'Petróleo', 'Oliva', 'Malva'], stickers: ['🕰️', '📜', '🗝️', '🖋️', '📮', '🎞️'] },
+  sunset:  { name: 'Pôr do sol', emoji: '🌅', tag: 'Quente e acolhedor',
+    sw: ['#fdeee2', '#ffb59a', '#ffe19a', '#e0674f'], names: ['Pêssego', 'Sol', 'Rosa', 'Orquídea', 'Entardecer'], stickers: ['🌅', '🍑', '🧡', '🎈', '🌴', '🍹'] }
+};
+
+/* Post-its padrão trocam de cor com o tema; cores criadas por você ficam fixas */
+function paint(hex) { const i = DEFAULT_COLORS.findIndex(c => c.hex === hex); return i >= 0 ? `var(--n${i + 1})` : hex; }
+function labelOf(c, i) { return (i < 5 && THEMES[state.theme]?.names[i]) || c.name; }
+
+function applyTheme() {
+  if (!THEMES[state.theme]) state.theme = 'pastel';
+  document.documentElement.dataset.theme = state.theme;
+}
+function renderThemes() {
+  $('themeList').innerHTML = Object.entries(THEMES).map(([k, t]) =>
+    `<button type="button" class="theme ${k === state.theme ? 'on' : ''}" data-t="${k}"><span class="sw">${t.sw.map(x => `<i style="background:${x}"></i>`).join('')}</span><b>${t.emoji} ${t.name}</b><small>${t.tag}</small></button>`).join('');
+}
+$('themeBtn').onclick = () => { renderThemes(); $('modal4').hidden = false; };
+$('themeList').addEventListener('click', e => {
+  const b = e.target.closest('.theme'); if (!b) return;
+  state.theme = b.dataset.t; save(); applyTheme(); renderThemes(); renderPad(); renderTray();
+});
+const closeThemes = () => { $('modal4').hidden = true; };
+$('themeClose').onclick = closeThemes;
+$('modal4').addEventListener('pointerdown', e => { if (e.target === $('modal4')) closeThemes(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeThemes(); });
+
+/* ===== Início ===== */
+applyTheme(); renderWeekdays(); renderPad(); renderTray(); renderGrid();
