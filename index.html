@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Little Plans</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Quicksand:wght@500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Space+Grotesk:wght@500;700&family=DM+Serif+Display&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
         <button id="next" aria-label="Próximo mês">›</button>
         <button id="goToday" class="pill">Hoje</button>
         <button id="clearAll" class="pill ghost">Limpar tudo</button>
-        <button id="themeBtn" class="pill ghost">🎨 Temas</button>
+        <button id="themeBtn" class="pill ghost">Temas</button>
       </div>
     </header>
     <div class="weekdays" id="weekdays"></div>
@@ -29,7 +29,7 @@
 
   <!-- Lateral -->
   <aside class="side">
-    <div class="dock"><button type="button" data-tab="notes">📝 Post-its</button><button type="button" data-tab="stickers">🎀 Stickers</button></div>
+    <div class="dock"><button type="button" data-tab="notes">Post-its</button><button type="button" data-tab="stickers">Adesivos</button></div>
     <details open class="box" id="notesBox">
       <summary>Post-its</summary>
       <p class="hint">Arraste para um dia do calendário</p>
@@ -37,10 +37,10 @@
       <button id="newNote" class="pill">+ Post-it personalizado</button>
     </details>
     <details open class="box" id="stickersBox">
-      <summary>Stickers</summary>
+      <summary>Adesivos</summary>
       <p class="hint">Arraste para qualquer lugar. Duplo clique remove.</p>
       <div class="sticker-tray" id="tray"></div>
-      <button id="newSticker" class="pill">+ Criar sticker com foto</button>
+      <button id="newSticker" class="pill">+ Criar adesivo</button>
     </details>
   </aside>
 </main>
@@ -76,25 +76,34 @@
       <button type="submit" class="pill">Criar</button></div>
   </form>
 </div>
-<!-- Modal: criador de stickers -->
+<!-- Modal: criador de adesivos -->
 <div class="overlay" id="modal3" hidden>
   <form class="sheet small" id="form3">
-    <h2>Criar sticker</h2>
-    <div class="picker">
-      <button type="button" id="sPick" class="drop">🖼️ Escolher imagem<small>clique para procurar ou cole com Ctrl+V</small></button>
-      <input type="file" id="sFile" accept="image/*" hidden>
+    <h2>Criar adesivo</h2>
+    <div class="tabs" id="sTabs"><button type="button" data-m="img" class="on">Imagem</button><button type="button" data-m="txt">Texto</button></div>
+    <div class="pane" id="paneImg">
+      <div class="picker">
+        <button type="button" id="sPick" class="drop">Escolher imagem<small>ou arraste um arquivo, ou cole com Ctrl+V</small></button>
+        <input type="file" id="sFile" accept="image/*" hidden>
+      </div>
+      <div class="shapes" id="shapes"></div>
     </div>
-    
-    
-    <div class="shapes" id="shapes"></div>
-    <canvas id="sCanvas" width="180" height="180"></canvas>
-    <label>Zoom<input type="range" id="sZoom" min="1" max="4" step=".05" value="1"></label>
-    <p class="hint">Arraste a imagem para enquadrar.</p>
+    <div class="pane" id="paneTxt" hidden>
+      <label><span>Texto</span><input id="tText" maxlength="18" placeholder="Ex.: Reunião, Prazo, Aniversário" autocomplete="off"></label>
+      <div class="colors" id="tColors"></div>
+    </div>
+    <canvas id="sCanvas" width="240" height="240"></canvas>
+    <div id="imgCtl">
+      <label><span>Zoom</span><input type="range" id="sZoom" min="1" max="4" step=".05" value="1"></label>
+      <label><span>Borda</span><input type="range" id="sBorder" min="0" max="10" step="1" value="5"></label>
+      <p class="hint">Arraste a imagem para enquadrar.</p>
+    </div>
     <div class="actions"><span class="grow"></span>
       <button type="button" id="sCancel" class="pill ghost">Cancelar</button>
-      <button type="submit" class="pill">Salvar sticker</button></div>
+      <button type="submit" class="pill">Salvar adesivo</button></div>
   </form>
 </div>
+
 <!-- Temas de cor -->
 <div class="overlay" id="modal4" hidden>
   <div class="sheet small">
@@ -107,7 +116,6 @@
 <!-- Confirmação e avisos (no lugar dos popups do navegador) -->
 <div class="overlay" id="dlg" hidden>
   <div class="sheet small confirm" role="alertdialog" aria-labelledby="dlgMsg">
-    <div class="bin">🗑️</div>
     <p id="dlgMsg"></p>
     <div class="actions"><span class="grow"></span>
       <button type="button" id="dlgNo" class="pill ghost">Manter</button>
