@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Little Plans</title>
+<meta name="description" content="Little Plans: planner mensal com post-its e adesivos">
+<meta name="theme-color" content="#fbf5ea">
+<script>try{var t=JSON.parse(localStorage.getItem('littleplans.v1')).theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;700&family=Lora:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Space+Grotesk:wght@500;700&family=DM+Serif+Display&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -47,7 +50,7 @@
 
 <!-- Modal de compromisso -->
 <div class="overlay" id="modal" hidden>
-  <form class="sheet" id="form">
+  <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h2 id="modalTitle">Novo compromisso</h2>
     <label>Título<input id="fTitle" required maxlength="60"></label>
     <div class="row">
@@ -67,7 +70,7 @@
 
 <!-- Modal de post-it personalizado -->
 <div class="overlay" id="modal2" hidden>
-  <form class="sheet small" id="form2">
+  <form class="sheet small" id="form2" role="dialog" aria-modal="true" aria-label="Novo post-it">
     <h2>Novo post-it</h2>
     <label>Nome da cor<input id="cName" required maxlength="14" placeholder="ex.: Pêssego"></label>
     <label>Cor<input id="cColor" type="color" value="#ffd9c2"></label>
@@ -78,7 +81,7 @@
 </div>
 <!-- Modal: criador de adesivos -->
 <div class="overlay" id="modal3" hidden>
-  <form class="sheet small" id="form3">
+  <form class="sheet small" id="form3" role="dialog" aria-modal="true" aria-label="Criar adesivo">
     <h2>Criar adesivo</h2>
     <div class="tabs" id="sTabs"><button type="button" data-m="img" class="on">Imagem</button><button type="button" data-m="txt">Texto</button></div>
     <div class="pane" id="paneImg">
@@ -92,7 +95,7 @@
       <label><span>Texto</span><input id="tText" maxlength="18" placeholder="Ex.: Reunião, Prazo, Aniversário" autocomplete="off"></label>
       <div class="colors" id="tColors"></div>
     </div>
-    <canvas id="sCanvas" width="240" height="240"></canvas>
+    <canvas id="sCanvas" width="240" height="240" role="img" aria-label="Prévia do adesivo"></canvas>
     <div id="imgCtl">
       <label><span>Zoom</span><input type="range" id="sZoom" min="1" max="4" step=".05" value="1"></label>
       <label><span>Borda</span><input type="range" id="sBorder" min="0" max="10" step="1" value="5"></label>
@@ -106,7 +109,7 @@
 
 <!-- Temas de cor -->
 <div class="overlay" id="modal4" hidden>
-  <div class="sheet small">
+  <div class="sheet small" role="dialog" aria-modal="true" aria-label="Temas">
     <h2>Temas</h2>
     <div class="themes" id="themeList"></div>
     <div class="actions"><span class="grow"></span><button type="button" id="themeClose" class="pill">Pronto</button></div>

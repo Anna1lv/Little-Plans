@@ -1,6 +1,6 @@
 /* ===== Tokens ===== */
 :root{
-  --cream:#fbf5ea; --warm:#fffaf2; --ink:#4a3f45; --soft:#8c7f86; --line:#eadfd0;
+  --cream:#fbf5ea; --warm:#fffaf2; --ink:#4a3f45; --soft:#7a6e75; --line:#eadfd0;
   --pink:#ffc9d9; --butter:#fff1a8; --blue:#c4e3fb; --mint:#c8f0dc; --lilac:#e0d3fa;
   --shadow:0 2px 3px rgba(90,60,60,.08),0 10px 24px rgba(90,60,60,.10);
   --hand:'Caveat',cursive; --sans:'Nunito',system-ui,sans-serif;
@@ -63,7 +63,7 @@ button{font:inherit;cursor:pointer;color:inherit}
   animation:pop .3s cubic-bezier(.3,1.6,.5,1);transition:transform .15s,box-shadow .15s;
 }
 .note:hover{transform:translateY(-2px) rotate(-1deg);box-shadow:0 6px 10px rgba(90,60,60,.2)}
-.note small{display:block;font-family:var(--sans);font-size:.68rem;opacity:.7;font-weight:600}
+.note small{display:block;font-family:var(--sans);font-size:.68rem;opacity:.9;font-weight:600}
 .note.removing{animation:out .25s forwards}
 @keyframes pop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
 @keyframes out{to{transform:scale(.3);opacity:0}}
@@ -238,7 +238,7 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
    TEMAS — cada tema redefine paleta, post-its, fontes e formas
    ===================================================================== */
 :root{  /* valores do tema Pastel (padrão) */
-  --paper2:#fff; --on-pink:#4a3f45; --logo:#d98aa6; --today-bg:#fff7fa; --over-bg:#e9f9f1; --over-line:#8fd9b6;
+  --paper2:#fff; --on-pink:#4a3f45; --logo:#bf7992; --today-bg:#fff7fa; --over-bg:#e9f9f1; --over-line:#8fd9b6;
   --danger:#ffd3d3; --hover:#fffdf8; --hole:#e7dccb; --glow1:rgba(255,201,217,.35); --glow2:rgba(196,227,251,.4);
   --check1:#f3ead9; --check2:#fffaf2; --field:rgba(255,255,255,.75);
   --n1:#ffc9d9; --n2:#fff1a8; --n3:#c4e3fb; --n4:#c8f0dc; --n5:#e0d3fa;      /* cores dos post-its */
@@ -257,7 +257,7 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
   --r-big:14px; --r-day:8px; --r-pill:10px; --r-note:4px; --day-bs:solid; --hole-o:0;
 }
 :root[data-theme="neutral"]{  /* Linho: base neutra, azul-petróleo como acento */
-  --cream:#ebe8e1; --warm:#f9f7f2; --paper2:#fff; --ink:#2b2f36; --soft:#6f7480; --line:#d9d5cb;
+  --cream:#ebe8e1; --warm:#f9f7f2; --paper2:#fff; --ink:#2b2f36; --soft:#6b6f7b; --line:#d9d5cb;
   --pink:#3d5a6c; --butter:#ece3c9; --lilac:#d3cfdf; --on-pink:#f7f5ef; --logo:#3d5a6c;
   --today-bg:#e8eef1; --over-bg:#e8f1ea; --over-line:#7fa88a; --danger:#ecd2cc; --hover:#f4f1ea; --hole:#d6d1c5;
   --glow1:rgba(61,90,108,.10); --glow2:rgba(200,150,120,.12); --check1:#e6e2d9; --check2:#f9f7f2;
@@ -279,7 +279,7 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
 :root[data-theme="neon"] .pill:not(.ghost){box-shadow:0 0 12px rgba(0,229,255,.45)}
 :root[data-theme="sage"]{  /* Floresta */
   --hand:'Lora',Georgia,serif; --hs:.82;
-  --cream:#eef0e6; --warm:#f8f9f1; --paper2:#fff; --ink:#34402f; --soft:#77836f; --line:#d5dbc8;
+  --cream:#eef0e6; --warm:#f8f9f1; --paper2:#fff; --ink:#34402f; --soft:#697362; --line:#d5dbc8;
   --pink:#b9cfa5; --butter:#e8e3b8; --lilac:#cdd8c2; --on-pink:#2c3727; --logo:#5f8553;
   --today-bg:#eef5e4; --over-bg:#e4f2e8; --over-line:#7bbf90; --danger:#ecd5c9; --hover:#fbfcf6; --hole:#d5dbc8;
   --glow1:rgba(150,190,120,.22); --glow2:rgba(230,220,150,.2); --check1:#e6e9da; --check2:#f8f9f1;
@@ -288,7 +288,7 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
 }
 :root[data-theme="ocean"]{  /* Maré */
   --hand:'Space Grotesk',system-ui,sans-serif; --hs:.8;
-  --cream:#e8f1f7; --warm:#f6fafd; --paper2:#fff; --ink:#1f3a4d; --soft:#6b8798; --line:#cfe0ea;
+  --cream:#e8f1f7; --warm:#f6fafd; --paper2:#fff; --ink:#1f3a4d; --soft:#5c7483; --line:#cfe0ea;
   --pink:#a9d3ec; --butter:#d5ecf5; --lilac:#c6d4f0; --on-pink:#17324a; --logo:#2f7fb0;
   --today-bg:#e6f3fb; --over-bg:#e0f5f1; --over-line:#4fc3b5; --danger:#f3d7d7; --hover:#fbfdff; --hole:#cfe0ea;
   --glow1:rgba(120,190,230,.25); --glow2:rgba(150,230,220,.2); --check1:#dde9f1; --check2:#f6fafd;
@@ -297,7 +297,7 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
 }
 :root[data-theme="vintage"]{  /* Kraft */
   --hand:'Special Elite',Georgia,serif; --sans:'Lora',Georgia,serif; --hs:.78;
-  --cream:#e9dcc3; --warm:#f6edd9; --paper2:#fbf5e6; --ink:#4a3626; --soft:#8a7560; --line:#d8c6a4;
+  --cream:#e9dcc3; --warm:#f6edd9; --paper2:#fbf5e6; --ink:#4a3626; --soft:#796754; --line:#d8c6a4;
   --pink:#e3b985; --butter:#efdca0; --lilac:#d8c3a5; --on-pink:#3b2a1c; --logo:#a8582f;
   --today-bg:#f8e9cf; --over-bg:#e8efd8; --over-line:#8fae6a; --danger:#ecc5b3; --hover:#fbf6ea; --hole:#c9b48e;
   --glow1:rgba(200,150,90,.18); --glow2:rgba(170,120,70,.12); --check1:#e2d3b4; --check2:#f1e6cc;
@@ -374,8 +374,6 @@ body{transition:background-color .3s}
 .stickers-layer .sticker img,.ghost-drag.sticker img{height:56px;width:auto;display:block;pointer-events:none}
 img.sticker.ghost-drag{width:auto!important;height:56px!important}
 .ghost-drag.ico{width:46px!important;height:46px!important}
-.cwrap.wide{grid-column:span 2}
-.cwrap.wide img.sticker{width:100%;height:30px}
 @media (max-width:700px){
   .stickers-layer .sticker img,.ghost-drag.sticker img{height:42px}
   img.sticker.ghost-drag{height:42px!important}
@@ -391,3 +389,83 @@ img.sticker.ghost-drag{width:auto!important;height:56px!important}
 .pane[hidden],#imgCtl[hidden]{display:none}
 #imgCtl{display:flex;flex-direction:column;gap:8px}
 #imgCtl .hint{margin:0}
+
+/* =====================================================================
+   AUDITORIA — layout, camadas, toque e tamanhos dos adesivos de texto
+   ===================================================================== */
+/* colunas que não "crescem" por causa de textos longos (evita rolagem horizontal) */
+.desk{grid-template-columns:minmax(0,1fr)}
+@media (min-width:1001px){.desk{grid-template-columns:minmax(0,1fr) 290px}}
+.weekdays,.grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.day{min-width:0}
+.note{overflow-wrap:anywhere}
+body{min-height:100vh;min-height:100dvh}
+.sheet{max-height:92vh;max-height:92dvh}
+:focus-visible{outline:2px solid var(--logo);outline-offset:2px}
+.day:focus-visible{outline-offset:-2px}
+
+/* camadas: adesivos sobre o calendário, mas os compromissos ficam sempre acima deles */
+.stickers-layer{z-index:1;overflow:visible}
+.day .note{z-index:2}
+.day.other{opacity:1;background:color-mix(in srgb,var(--paper2) 55%,var(--warm))}
+.day.other .num{opacity:.4}
+.day.other .note{opacity:.6}
+.note.ghost-drag{box-shadow:0 14px 24px rgba(0,0,0,.25)}
+
+/* toque: itens do calendário permitem rolar a página (arrastam após segurar); gaveta arrasta direto */
+.day .note,.stickers-layer .sticker{touch-action:manipulation}
+.note.armed,.sticker.armed{box-shadow:0 0 0 3px var(--logo)}
+
+/* adesivo selecionado mostra o botão de remover (funciona igual no toque) */
+.x::after{content:"";position:absolute;inset:-5px}
+@media (pointer:coarse){.x::after{inset:-9px}}
+.cwrap .x{top:-10px;right:-10px}
+.cwrap .x::after{inset:0}   /* na bandeja o × não pode roubar o arrasto de adesivos pequenos */
+@media (pointer:coarse){.cwrap .x{width:24px;height:24px}}
+.stickers-layer .sticker .x{display:none}
+.stickers-layer .sticker.sel{outline:2px dashed var(--logo);outline-offset:4px;border-radius:12px}
+.stickers-layer .sticker.sel .x{display:block}
+
+/* adesivos de texto: altura fixa e largura proporcional (com limite), em vez de herdar o tamanho dos adesivos de imagem */
+.stickers-layer .sticker img.txt,.ghost-drag.sticker img.txt{height:34px;width:auto;max-width:150px;object-fit:contain}
+img.sticker.txt.ghost-drag{height:34px!important;width:auto!important;max-width:150px!important;object-fit:contain}
+.cwrap.txt{grid-column:span 2}
+.cwrap.txt img.sticker{width:100%;height:30px}
+
+/* painel lateral nunca fica maior que a tela no computador */
+@media (min-width:1001px){
+  .side{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-width:thin;padding:2px 4px 14px 2px;margin:-2px -4px -14px -2px}
+}
+@media (max-width:1000px){.side{max-height:none;overflow:visible}}
+
+@media (max-width:700px){
+  .desk{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .stickers-layer .sticker img.txt,.ghost-drag.sticker img.txt{height:28px;max-width:120px}
+  img.sticker.txt.ghost-drag{height:28px!important;max-width:120px!important}
+  /* áreas de toque confortáveis (mín. ~40px) */
+  .nav>button:not(.pill){width:40px;height:40px}
+  .pill{min-height:40px}
+  .swatch{width:36px;height:36px}
+  .yr button{width:40px;height:40px}
+  .months button{padding:12px 0}
+  .dock button{min-height:44px}
+  .sheet{max-height:90vh;max-height:90dvh;padding:18px}
+}
+
+/* o seletor de mês é centralizado com translateX: a animação precisa preservar isso */
+@keyframes popmenu{from{transform:translateX(-50%) scale(.92);opacity:0}}
+.monthpop{animation:popmenu .2s}
+
+/* celulares: título do mês com área de toque confortável; telas muito estreitas ganham dias mais largos */
+@media (max-width:700px){ .title-btn{min-height:40px} }
+@media (max-width:360px){
+  .desk{padding-left:4px;padding-right:4px}
+  .planner{padding-left:6px;padding-right:6px}
+  .grid,.weekdays{gap:2px}
+}
+
+/* títulos dos compromissos: quebram só quando a palavra não cabe; no celular ocupam até 2 linhas */
+.note{overflow-wrap:break-word;hyphens:auto}
+@media (max-width:700px){
+  .note{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;width:100%;box-sizing:border-box;line-height:1.1;font-size:calc(.8rem*var(--hs))}
+}
