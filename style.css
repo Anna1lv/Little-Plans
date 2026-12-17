@@ -404,8 +404,8 @@ body{min-height:100vh;min-height:100dvh}
 :focus-visible{outline:2px solid var(--logo);outline-offset:2px}
 .day:focus-visible{outline-offset:-2px}
 
-/* camadas: adesivos sobre o calendário, mas os compromissos ficam sempre acima deles */
-.stickers-layer{z-index:1;overflow:visible}
+/* camadas: os adesivos ficam por cima de tudo no calendário, como adesivos de verdade */
+.stickers-layer{z-index:3;overflow:visible}   /* adesivos SOBREPÕEM os compromissos */
 .day .note{z-index:2}
 .day.other{opacity:1;background:color-mix(in srgb,var(--paper2) 55%,var(--warm))}
 .day.other .num{opacity:.4}
@@ -468,4 +468,146 @@ img.sticker.txt.ghost-drag{height:34px!important;width:auto!important;max-width:
 .note{overflow-wrap:break-word;hyphens:auto}
 @media (max-width:700px){
   .note{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;width:100%;box-sizing:border-box;line-height:1.1;font-size:calc(.8rem*var(--hs))}
+}
+
+/* =====================================================================
+   REPETIR COMPROMISSOS — alça, prévia, menu e aviso com "Desfazer"
+   ===================================================================== */
+.day{position:relative}
+.day:has(.fill){padding-bottom:26px}
+.fill{position:absolute;right:3px;bottom:3px;z-index:2;width:22px;height:22px;display:grid;place-items:center;padding:0;border:2px solid var(--paper2);border-radius:7px;
+  background:var(--pink);color:var(--on-pink);box-shadow:0 0 0 1px var(--logo),0 2px 4px rgba(0,0,0,.2);cursor:crosshair;touch-action:none;
+  opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s}
+.fill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.day:hover .fill,.day:focus-within .fill,.fill:focus-visible{opacity:1;transform:none}
+@media (hover:none){.fill{opacity:.9;transform:none}}
+.day.fill-from{box-shadow:0 0 0 2px var(--logo)}
+.day.fill-to{background:var(--over-bg);border:2px solid var(--over-line)}
+.note.fill-prev{opacity:.6;outline:1px dashed rgba(0,0,0,.35);animation:none;pointer-events:none;z-index:auto}
+.fill-tip{position:fixed;z-index:999;pointer-events:none;padding:4px 12px;border-radius:var(--r-pill);background:var(--pink);color:var(--on-pink);font-weight:700;font-size:.82rem;box-shadow:var(--shadow)}
+body.filling,body.filling *{cursor:crosshair!important;user-select:none}
+.repmenu{position:fixed;z-index:450;min-width:250px;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--paper2);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);animation:pop .2s}
+.repmenu p{margin:4px 8px 6px;font-weight:700;font-size:.85rem;color:var(--soft)}
+.sheet select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+#form select{color:var(--n-ink);background:var(--n-field);border-color:var(--n-line)}
+.toast.has-act{pointer-events:auto}
+.toast-act{margin-left:8px;padding:2px 12px;border:0;border-radius:var(--r-pill);background:var(--pink);color:var(--on-pink);font:700 .8rem var(--sans);cursor:pointer}
+.confirm .actions{flex-wrap:wrap;justify-content:center}
+@media (max-width:700px){ .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))} }
+
+/* telas de toque: alça de repetição com tamanho confortável para o dedo */
+@media (pointer:coarse){
+  .fill{width:32px;height:32px;right:2px;bottom:2px;border-radius:9px}
+  .fill svg{width:16px;height:16px}
+  .day:has(.fill){padding-bottom:38px}
+}
+
+/* =====================================================================
+   REPETIR (seletor da semana) e MODO SELEÇÃO
+   ===================================================================== */
+.repmenu{width:min(340px,calc(100vw - 16px));gap:10px;padding:14px}
+.repmenu p{margin:0;font-weight:700;font-size:.9rem;color:var(--ink)}
+.repmenu .tip{color:var(--soft);font-size:.74rem}
+.rep{display:flex;flex-direction:column;gap:10px}
+.rep-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rd{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;padding:6px 0;border:1.5px solid var(--line);border-radius:10px;background:var(--paper2);color:var(--ink);font-weight:700;cursor:pointer;transition:background .12s,transform .12s}
+.rd span{font-size:.72rem;color:var(--soft)} .rd b{font-size:.95rem}
+.rd:hover{transform:translateY(-1px)}
+.rd.here{border-style:dashed}
+.rd.on{background:var(--pink);border-color:var(--logo);color:var(--on-pink)} .rd.on span{color:inherit}
+.rep-presets{display:flex;gap:6px;flex-wrap:wrap}
+.rep-presets button{padding:5px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--paper2);color:var(--ink);font-weight:600;font-size:.8rem}
+.rep-scope{display:flex;gap:2px;padding:3px;background:var(--cream);border-radius:12px}
+.rep-scope button{flex:1;padding:8px;border:0;border-radius:9px;background:none;color:var(--soft);font-weight:700;font-size:.82rem}
+.rep-scope button.on{background:var(--paper2);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.rep-sum{margin:0;min-height:2.4em;font-size:.82rem;color:var(--soft)}
+.rep-act{display:flex;gap:8px;justify-content:flex-end}
+.pill:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.rep-details{border:1px dashed var(--n-line);border-radius:10px;padding:8px 10px}
+.rep-details summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--n-ink);display:flex;align-items:center;min-height:32px}
+.rep-details[open] summary{margin-bottom:10px}
+#form .rep-sum{color:var(--n-ink);opacity:.8}
+#form .rep-scope{background:rgba(0,0,0,.08)}
+@media (max-width:700px){
+  #repMenu{left:8px!important;right:8px!important;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:auto}
+  .rd{min-height:52px}
+}
+
+/* modo seleção */
+body.selecting .fill{display:none}
+body.selecting .day,body.selecting .day .note,body.selecting #weekdays div{cursor:pointer}
+body.selecting #weekdays div{text-decoration:underline dotted;text-underline-offset:4px}
+.note.picked{outline:3px solid var(--logo);outline-offset:1px}
+.note.picked::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;background:var(--pink);border:2px solid var(--logo);z-index:3}
+.note.picked::before{content:"";position:absolute;right:7px;top:6px;width:6px;height:3px;border-left:2px solid var(--on-pink);border-bottom:2px solid var(--on-pink);transform:rotate(-45deg);z-index:4}
+#selBtn.on{background:var(--pink);color:var(--on-pink)}
+.selbar{position:fixed;left:50%;bottom:20px;z-index:420;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 16px);padding:10px 14px;background:var(--paper2);border:1px solid var(--line);border-radius:var(--r-big);box-shadow:var(--shadow);transform:translateX(-50%);animation:selup .2s}
+.selbar[hidden]{display:none}
+#selCount{font-weight:700;margin-right:4px}
+@keyframes selup{from{transform:translateX(-50%) translateY(14px);opacity:0}}
+body.selecting .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}   /* a dica do modo seleção fica no topo, longe da barra */
+@media (max-width:700px){
+  body.selecting .side{display:none}
+  .selbar{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  body.selecting .desk{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:700px){ .rep-details summary{min-height:40px} }
+
+/* barra e aviso centralizados com largura própria (antes ficavam limitados a 50% da tela) */
+.toast{width:max-content}
+.selbar{width:max-content}
+@keyframes selup2{from{transform:translateY(14px);opacity:0}}
+@media (max-width:700px){
+  .selbar{left:8px;right:8px;width:auto;max-width:none;transform:none;animation-name:selup2;padding:10px}
+  #selCount{flex:1 0 100%;text-align:center;margin:0}
+  .selbar .pill{flex:1 1 calc(50% - 8px);padding-left:8px;padding-right:8px;white-space:nowrap}
+}
+
+/* =====================================================================
+   REPETIR (clique nos dias) e APAGAR (dia / ×) — versão simples
+   ===================================================================== */
+.day:has(.dtools){padding-bottom:34px}
+.dtools{position:absolute;left:4px;right:4px;bottom:4px;z-index:2;display:flex;justify-content:flex-end;gap:4px;opacity:0;transition:opacity .15s}
+.day:hover .dtools,.day:focus-within .dtools{opacity:1}
+@media (hover:none){.dtools{opacity:1}}
+.dt{display:flex;align-items:center;gap:4px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--paper2);color:var(--ink);font:700 .74rem var(--sans);box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer}
+.dt svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.dt[data-act=rep]:hover{background:var(--pink);border-color:var(--logo);color:var(--on-pink)}
+.dt[data-act=clr]:hover{background:var(--danger)}
+.nx{display:none;position:absolute;top:1px;right:1px;width:17px;height:17px;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:.85rem;line-height:1;cursor:pointer}
+.nx:hover{background:rgba(0,0,0,.7)}
+.day .note:hover .nx{display:grid}
+@media (pointer:coarse){.nx{display:none!important}}
+.note.fill-prev .nx,.day .note.fill-prev:hover .nx{display:none}
+@media (max-width:700px){
+  .dt span{display:none}
+  .dt{width:23px;height:30px;padding:0;justify-content:center}
+  .dtools{left:2px;right:2px;gap:2px;justify-content:center}
+  .day:has(.dtools){padding-bottom:38px}
+}
+/* modo Repetir */
+body.stamping .dtools,body.stamping .nx{display:none!important}
+body.stamping .day{cursor:copy}
+body.stamping .grid{touch-action:none;user-select:none}
+.stampbar{position:fixed;left:50%;bottom:20px;z-index:420;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:max-content;max-width:calc(100vw - 16px);padding:10px 14px;background:var(--paper2);border:1px solid var(--line);border-radius:var(--r-big);box-shadow:var(--shadow);transform:translateX(-50%);animation:selup .2s}
+.stampbar[hidden]{display:none}
+.stampbar .st{display:flex;flex-direction:column;max-width:300px}
+.stampbar .st small{color:var(--soft);font-size:.74rem;line-height:1.25}
+@media (max-width:700px){
+  body.stamping .side{display:none}
+  body.stamping .desk{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+  .stampbar{left:8px;right:8px;width:auto;max-width:none;transform:none;animation-name:selup2;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .stampbar .st{flex:1 0 100%;max-width:none;text-align:center}
+  .stampbar .pill{flex:1 1 calc(33% - 8px);padding-left:6px;padding-right:6px;white-space:nowrap}
+}
+
+/* ferramentas do dia: ícones no canto superior direito (computador); só clicáveis com o mouse sobre o dia */
+.dtools{pointer-events:none}
+.day:hover .dtools,.day:focus-within .dtools{pointer-events:auto}
+@media (pointer:coarse){.dtools{opacity:1;pointer-events:auto}}
+@media (min-width:701px){
+  .dtools{top:4px;bottom:auto;left:auto;right:4px}
+  .day:has(.dtools){padding-bottom:6px}
+  .dt{width:24px;height:24px;padding:0;justify-content:center}
+  .dt span{display:none}
 }

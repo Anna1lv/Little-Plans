@@ -76,14 +76,19 @@ function renderGrid() {
     const isToday = date === iso(now.getFullYear(), now.getMonth(), now.getDate());
     const cls = ['day', d.getMonth() !== view.m && 'other', isToday && 'today'].filter(Boolean).join(' ');
     const evs = state.events.filter(e => e.date === date).sort((a, b) => a.start.localeCompare(b.start));
-    html += `<div class="${cls}" data-date="${date}" tabindex="0" role="group" aria-label="${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}${evs.length ? ', ' + evs.length + ' compromisso(s)' : ''}"><span class="num">${d.getDate()}</span>${evs.map(noteHTML).join('')}</div>`;
+    html += `<div class="${cls}" data-date="${date}" tabindex="0" role="group" aria-label="${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}${evs.length ? ', ' + evs.length + ' compromisso(s)' : ''}"><span class="num">${d.getDate()}</span>${evs.map(noteHTML).join('')}${evs.length ? DAY_TOOLS : ''}</div>`;
   }
-  $('grid').innerHTML = html;
+  $('grid').innerHTML = html; fresh.clear(); if (stamp) refreshStamp();
   renderStickers();
 }
 
+let stamp = null;   // modo Repetir: { date, skip:Set de ids fora da cópia, dates:Set de destinos, paint }
+const fresh = new Map();   // compromissos recém-copiados (id → atraso da animação, em ms)
+const ICO = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const DAY_TOOLS = '<div class="dtools"><button type="button" class="dt" data-act="rep" title="Repetir em outros dias" aria-label="Repetir os compromissos deste dia em outros dias">' + ICO('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>') + '<span>Repetir</span></button>' +
+  '<button type="button" class="dt" data-act="clr" title="Apagar todos os compromissos deste dia" aria-label="Apagar todos os compromissos deste dia">' + ICO('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>') + '</button></div>';
 const noteHTML = e =>
-  `<div class="note" data-id="${e.id}" tabindex="0" role="button" style="background:${paint(e.color)}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small></div>`;
+  `<div class="note${stamp && stamp.date === e.date && !stamp.skip.has(e.id) ? ' picked' : ''}" data-id="${e.id}" tabindex="0" role="button" style="background:${paint(e.color)}${fresh.has(e.id) ? `;animation-delay:${fresh.get(e.id)}ms;animation-fill-mode:backwards` : ''}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small><button type="button" class="nx" aria-label="Apagar compromisso" tabindex="-1">×</button></div>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Troca de mês com transição suave */
@@ -155,6 +160,8 @@ function pickSticker(id) {
 document.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   if (!e.target.closest('#stickersLayer')) pickSticker(null);
+  if (e.target.closest('.dtools, .nx')) return;   // botões do dia e × do compromisso: só clique
+  if (stamp && e.target.closest('.day')) return startPaint(e);   // modo Repetir: tocar ou arrastar escolhe os dias
   const t = e.target.closest('.note, .sticker');
   if (!t || e.target.closest('.overlay')) return;
   cancelDrag();   // nunca deixa um arrasto anterior preso
@@ -226,6 +233,10 @@ $('stickersLayer').addEventListener('dblclick', e => { const s = e.target.closes
 $('grid').addEventListener('click', e => {
   if (performance.now() < noClickUntil) return;
   const day = e.target.closest('.day');
+  const tool = e.target.closest('.dt'), nx = e.target.closest('.nx');
+  if (tool) return tool.dataset.act === 'rep' ? startStamp(day.dataset.date) : clearDay(day.dataset.date);
+  if (nx) return quickDelete(nx.closest('.note').dataset.id);
+  if (stamp) return;   // no modo Repetir quem trata é o ponteiro
   if (day && !e.target.closest('.note')) openModal({ date: day.dataset.date });
 });
 
@@ -252,19 +263,38 @@ function pickColor(hex) {
 $('fColors').onclick = e => { const b = e.target.closest('.swatch'); if (b) pickColor(b.dataset.hex); };
 const closeModal = () => { $('modal').hidden = true; };
 $('fCancel').onclick = closeModal;
-$('form').onsubmit = e => {
+$('form').onsubmit = async e => {
   e.preventDefault();
   const data = { title: $('fTitle').value.trim(), start: $('fStart').value, end: $('fEnd').value, desc: $('fDesc').value.trim(), color: pickedColor };
   if (!data.title) return toast('Dê um título ao compromisso.');
   if (data.end && data.end <= data.start) return toast('O término precisa ser depois do início.');
-  const ev = editing && state.events.find(x => x.id === editing);
-  if (ev) Object.assign(ev, data); else state.events.push({ id: uid(), date: $('form').dataset.date, ...data });
+  let ev = editing && state.events.find(x => x.id === editing);
+  if (ev) {
+    const mates = ev.series ? state.events.filter(x => x.series === ev.series && x.id !== ev.id) : [];
+    const changed = ['title', 'start', 'end', 'desc', 'color'].some(k => (ev[k] || '') !== (data[k] || ''));
+    let all = false;
+    if (mates.length && changed) {   // compromisso que se repete: perguntar se a mudança vale para a série toda
+      const a = await ask(`Este compromisso se repete em mais ${mates.length} dia(s). Aplicar as mudanças a toda a série?`, 'Toda a série', 'Cancelar', 'Só este');
+      if (a === false) return;
+      all = a === true;
+    }
+    Object.assign(ev, data); if (all) mates.forEach(m => Object.assign(m, data));
+  } else { ev = { id: uid(), date: $('form').dataset.date, ...data }; state.events.push(ev); }
   save(); closeModal(); renderGrid();
 };
-$('fDelete').onclick = () => {
-  const id = editing, el = document.querySelector(`.note[data-id="${id}"]`); el?.classList.add('removing'); // animação de saída
+$('fDelete').onclick = async () => {
+  const id = editing, ev = state.events.find(x => x.id === id); if (!ev) return closeModal();
+  const mates = ev.series ? state.events.filter(x => x.series === ev.series && x.id !== id) : [];
+  let all = false;
+  if (mates.length) {
+    const a = await ask(`Este compromisso se repete em mais ${mates.length} dia(s). O que apagar?`, 'Toda a série', 'Cancelar', 'Só este');
+    if (a === false) return;
+    all = a === true;
+  }
+  const ids = new Set(all ? state.events.filter(x => x.series === ev.series).map(x => x.id) : [id]);
   closeModal();
-  setTimeout(() => { state.events = state.events.filter(x => x.id !== id); save(); renderGrid(); }, 230);
+  ids.forEach(i => document.querySelector(`.note[data-id="${i}"]`)?.classList.add('removing'));   // animação de saída
+  setTimeout(() => { state.events = state.events.filter(x => !ids.has(x.id)); save(); renderGrid(); }, 230);
 };
 
 /* ===== Post-it personalizado ===== */
@@ -276,6 +306,97 @@ $('form2').onsubmit = e => {
   state.colors.push({ name, hex: $('cColor').value });
   save(); renderPad(); $('modal2').hidden = true; $('form2').reset();
 };
+
+/* ===== Repetir compromissos em vários dias ===== */
+const dateOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const isoOf = d => iso(d.getFullYear(), d.getMonth(), d.getDate());
+const shortDay = s => { const d = dateOf(s); return WEEK[d.getDay()].toLowerCase() + ' ' + d.getDate(); };
+
+/* Copia os compromissos para as datas; cópias da mesma origem ficam numa "série" (apagar todas de uma vez) */
+function applyRepeat(src, dates) {
+  if (!src.length || !dates.length) return toast('Escolha ao menos um dia de destino.');
+  const snap = JSON.stringify(state.events), created = [];
+  dates.forEach(date => src.forEach(e => {
+    if (state.events.some(x => x.date === date && x.title === e.title && x.start === e.start)) return;   // não duplica
+    e.series = e.series || uid();
+    const c = { ...e, id: uid(), date }; state.events.push(c); created.push(c);
+  }));
+  if (!created.length) return toast('Esses compromissos já existem nesses dias.');
+  created.forEach((c, i) => fresh.set(c.id, Math.min(i, 16) * 40));   // as cópias "brotam" em sequência
+  save(); renderGrid();
+  const days = new Set(created.map(c => c.date)).size;
+  toast(`${created.length} cópia${created.length > 1 ? 's' : ''} em ${days} dia${days > 1 ? 's' : ''}.`, { label: 'Desfazer', fn: () => { state.events = JSON.parse(snap); save(); renderGrid(); } });
+}
+
+/* Modo Repetir: 1) botão "Repetir" no dia  2) tocar ou arrastar sobre os dias de destino  3) "Repetir em N dias" */
+const stampSrc = () => state.events.filter(e => e.date === stamp.date && !stamp.skip.has(e.id));
+function startStamp(date) {
+  if (!state.events.some(e => e.date === date)) return;
+  stamp = { date, skip: new Set(), dates: new Set(), paint: null };
+  $('toast').classList.remove('show'); document.body.classList.add('stamping'); $('stampBar').hidden = false; renderGrid();
+}
+function endStamp() { stamp = null; document.body.classList.remove('stamping'); $('stampBar').hidden = true; renderGrid(); }
+function refreshStamp() {   // atualiza destaque, prévia e barra sem redesenhar o calendário
+  const src = stampSrc();
+  document.querySelectorAll('.fill-prev').forEach(n => n.remove());
+  document.querySelectorAll('.day').forEach(c => {
+    const d = c.dataset.date; c.classList.toggle('fill-from', d === stamp.date);
+    c.classList.toggle('fill-to', stamp.dates.has(d));
+    if (stamp.dates.has(d)) src.slice(0, 3).forEach(ev => c.insertAdjacentHTML('beforeend', `<div class="note fill-prev" style="background:${paint(ev.color)}">${esc(ev.title)}</div>`));
+  });
+  document.querySelectorAll(`.day[data-date="${stamp.date}"] .note[data-id]`).forEach(n => n.classList.toggle('picked', !stamp.skip.has(n.dataset.id)));
+  const k = stamp.dates.size;
+  $('stampTxt').textContent = `Repetir ${src.length} compromisso${src.length === 1 ? '' : 's'} de ${shortDay(stamp.date)}`;
+  $('stampGo').disabled = !k || !src.length; $('stampGo').textContent = k ? `Repetir em ${k} dia${k > 1 ? 's' : ''}` : 'Repetir';
+}
+function paintDay(day) {
+  const d = day.dataset.date; if (d === stamp.date) return;
+  if ((stamp.paint === 'add') === stamp.dates.has(d)) return;
+  stamp.paint === 'add' ? stamp.dates.add(d) : stamp.dates.delete(d); refreshStamp();
+}
+function startPaint(e) {
+  e.preventDefault();
+  const day = e.target.closest('.day'), note = e.target.closest('.note[data-id]');
+  if (note && day.dataset.date === stamp.date) {   // tocar num compromisso do dia de origem: tira/põe na cópia
+    stamp.skip.has(note.dataset.id) ? stamp.skip.delete(note.dataset.id) : stamp.skip.add(note.dataset.id); return refreshStamp();
+  }
+  if (day.dataset.date === stamp.date) return;
+  stamp.paint = stamp.dates.has(day.dataset.date) ? 'remove' : 'add'; paintDay(day);   // arrastar pinta vários dias
+}
+document.addEventListener('pointermove', e => { if (stamp?.paint) { const day = dayAt(e.clientX, e.clientY); if (day) paintDay(day); } });
+document.addEventListener('pointerup', () => { if (stamp) stamp.paint = null; });
+$('stampWeek').onclick = () => {   // atalho: a semana inteira do dia de origem
+  const o = dateOf(stamp.date);
+  for (let i = -o.getDay(); i <= 6 - o.getDay(); i++) { const d = isoOf(new Date(o.getFullYear(), o.getMonth(), o.getDate() + i)); if (d !== stamp.date) stamp.dates.add(d); }
+  refreshStamp();
+};
+$('stampGo').onclick = () => { const src = stampSrc(), ds = [...stamp.dates]; endStamp(); applyRepeat(src, ds); };
+$('stampCancel').onclick = endStamp;
+
+/* ===== Apagar mais fácil: o dia todo, ou um compromisso pelo × (com Desfazer) ===== */
+function removeEvents(ids, msg) {
+  const snap = JSON.stringify(state.events);
+  ids.forEach(id => document.querySelector(`.note[data-id="${id}"]`)?.classList.add('removing'));   // animação de saída
+  setTimeout(() => {
+    state.events = state.events.filter(e => !ids.has(e.id)); save(); renderGrid();
+    toast(msg, { label: 'Desfazer', fn: () => { state.events = JSON.parse(snap); save(); renderGrid(); } });
+  }, 230);
+}
+function clearDay(date) {
+  const ids = new Set(state.events.filter(e => e.date === date).map(e => e.id)); if (!ids.size) return;
+  removeEvents(ids, ids.size > 1 ? `${ids.size} compromissos apagados.` : 'Compromisso apagado.');
+}
+async function quickDelete(id) {
+  const ev = state.events.find(e => e.id === id); if (!ev) return;
+  const mates = ev.series ? state.events.filter(e => e.series === ev.series && e.id !== id) : [];
+  let ids = new Set([id]);
+  if (mates.length) {   // item de uma repetição: apagar só este ou a série toda?
+    const a = await ask(`Este compromisso se repete em mais ${mates.length} dia(s). O que apagar?`, 'Toda a série', 'Cancelar', 'Só este');
+    if (a === false) return;
+    if (a === true) ids = new Set([id, ...mates.map(m => m.id)]);
+  }
+  removeEvents(ids, ids.size > 1 ? `${ids.size} compromissos apagados.` : 'Compromisso apagado.');
+}
 
 /* ===== Início ===== */
 /* a inicialização acontece no fim do arquivo */
@@ -444,19 +565,23 @@ $('form3').onsubmit = e => {
 
 /* ===== Confirmação bonita e avisos (no lugar de confirm/alert) ===== */
 let dlgCancel = null, toastT;
-function ask(msg, okLabel = 'Apagar') {
+function ask(msg, okLabel = 'Apagar', noLabel = 'Manter', altLabel = null) {   // true = confirmar, false = cancelar, 'alt' = opção alternativa
   if (!$('dlg').hidden) return Promise.resolve(false);
   return new Promise(res => {
-    $('dlgMsg').textContent = msg; $('dlgOk').textContent = okLabel; $('dlg').hidden = false; $('dlgNo').focus();
+    $('dlgMsg').textContent = msg; $('dlgOk').textContent = okLabel; $('dlgNo').textContent = noLabel;
+    $('dlgAlt').hidden = !altLabel; if (altLabel) $('dlgAlt').textContent = altLabel;
+    $('dlg').hidden = false; $('dlgNo').focus();
     const done = v => { $('dlg').hidden = true; dlgCancel = null; res(v); };
-    $('dlgOk').onclick = () => done(true); $('dlgNo').onclick = () => done(false); dlgCancel = () => done(false);
+    $('dlgOk').onclick = () => done(true); $('dlgNo').onclick = () => done(false); $('dlgAlt').onclick = () => done('alt'); dlgCancel = () => done(false);
   });
 }
 $('dlg').addEventListener('pointerdown', e => { if (e.target === $('dlg') && dlgCancel) dlgCancel(); });
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3400);
+function toast(msg, act) {   // act = { label, fn }: botão dentro do aviso (ex.: Desfazer)
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('has-act', !!act);
+  if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = act.label; b.onclick = () => { act.fn(); t.classList.remove('show'); }; t.append(' ', b); }
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), act ? 7000 : 3400);
 }
+
 
 /* ===== Gaveta do celular: abas Post-its / Stickers ===== */
 const side = document.querySelector('.side');
@@ -491,6 +616,7 @@ function renderThemes() {   // cada cartão já mostra o próprio tema como pré
   $('themeList').innerHTML = Object.entries(THEMES).map(([k, t]) =>
     `<button type="button" class="theme ${k === state.theme ? 'on' : ''}" data-t="${k}" style="background:${t.sw[0]};color:${lum(t.sw[0]) > .5 ? '#2a2a2a' : '#f3f3f3'}"><span class="sw">${t.sw.slice(1).map(x => `<i style="background:${x}"></i>`).join('')}</span><b>${t.name}</b></button>`).join('');
 }
+
 $('themeBtn').onclick = () => { renderThemes(); $('modal4').hidden = false; };
 $('themeList').addEventListener('click', e => {
   const b = e.target.closest('.theme'); if (!b) return;
@@ -507,11 +633,13 @@ document.addEventListener('keydown', e => {   // Esc fecha apenas o item mais "a
   if (!$('monthPop').hidden) { $('monthPop').hidden = true; return; }
   for (const [id, close] of [['modal4', closeThemes], ['modal3', closeSticker], ['modal2', () => { $('modal2').hidden = true; }], ['modal', closeModal]])
     if (!$(id).hidden) return close();
+  if (stamp) endStamp();
 });
 document.querySelectorAll('.overlay').forEach(o => o.addEventListener('pointerdown', e => { if (e.target === o && o.id !== 'dlg') o.hidden = true; }));
 $('grid').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   const n = e.target.closest('.note'), d = e.target.closest('.day');
+  if (stamp) return;
   if (n) openModal({ id: n.dataset.id }); else if (d && e.target === d) openModal({ date: d.dataset.date }); else return;
   e.preventDefault();
 });

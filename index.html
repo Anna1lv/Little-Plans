@@ -58,6 +58,7 @@
       <label><span>Término <small>(opcional)</small></span><input id="fEnd" type="time"></label>
     </div>
     <label><span>Observações <small>(opcional)</small></span><textarea id="fDesc" rows="3"></textarea></label>
+    
     <div class="colors" id="fColors"></div>
     <div class="actions">
       <button type="button" id="fDelete" class="pill danger">Excluir</button>
@@ -116,12 +117,21 @@
   </div>
 </div>
 
+<!-- Barra do modo "Repetir" -->
+<div class="stampbar" id="stampBar" hidden role="region" aria-label="Repetir compromissos">
+  <div class="st"><b id="stampTxt"></b><small>Toque ou arraste sobre os dias de destino. Toque num compromisso para tirá-lo da cópia.</small></div>
+  <button type="button" id="stampWeek" class="pill ghost">Semana toda</button>
+  <button type="button" id="stampGo" class="pill" disabled>Repetir</button>
+  <button type="button" id="stampCancel" class="pill ghost">Cancelar</button>
+</div>
+
 <!-- Confirmação e avisos (no lugar dos popups do navegador) -->
 <div class="overlay" id="dlg" hidden>
   <div class="sheet small confirm" role="alertdialog" aria-labelledby="dlgMsg">
     <p id="dlgMsg"></p>
     <div class="actions"><span class="grow"></span>
       <button type="button" id="dlgNo" class="pill ghost">Manter</button>
+      <button type="button" id="dlgAlt" class="pill ghost" hidden>Só este</button>
       <button type="button" id="dlgOk" class="pill danger">Apagar</button></div>
   </div>
 </div>
