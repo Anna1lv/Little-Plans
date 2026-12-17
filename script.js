@@ -88,7 +88,7 @@ const ICO = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const DAY_TOOLS = '<div class="dtools"><button type="button" class="dt" data-act="rep" title="Repetir em outros dias" aria-label="Repetir os compromissos deste dia em outros dias">' + ICO('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>') + '<span>Repetir</span></button>' +
   '<button type="button" class="dt" data-act="clr" title="Apagar todos os compromissos deste dia" aria-label="Apagar todos os compromissos deste dia">' + ICO('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>') + '</button></div>';
 const noteHTML = e =>
-  `<div class="note${stamp && stamp.date === e.date && !stamp.skip.has(e.id) ? ' picked' : ''}" data-id="${e.id}" tabindex="0" role="button" style="background:${paint(e.color)}${fresh.has(e.id) ? `;animation-delay:${fresh.get(e.id)}ms;animation-fill-mode:backwards` : ''}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small><button type="button" class="nx" aria-label="Apagar compromisso" tabindex="-1">×</button></div>`;
+  `<div class="note${stamp && stamp.date === e.date && !stamp.skip.has(e.id) ? ' picked' : ''}${fresh.has(e.id) ? ' pop-in' : ''}" data-id="${e.id}" tabindex="0" role="button" style="background:${paint(e.color)}${fresh.has(e.id) ? `;animation-delay:${fresh.get(e.id)}ms;animation-fill-mode:backwards` : ''}" title="${esc(e.desc || '')}">${esc(e.title)}<small>${e.start}${e.end ? '–' + e.end : ''}</small><button type="button" class="nx" aria-label="Apagar compromisso" tabindex="-1">×</button></div>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Troca de mês com transição suave */
@@ -212,7 +212,7 @@ document.addEventListener('pointerup', e => {
   d.ghost.remove(); d.el.style.opacity = '';
   const day = dayAt(e.clientX, e.clientY);
   if (d.kind === 'newnote' && day) openModal({ date: day.dataset.date, color: d.data.color });
-  if (d.kind === 'event' && day) { const ev = state.events.find(x => x.id === d.data.id); if (ev) { ev.date = day.dataset.date; save(); renderGrid(); } }
+  if (d.kind === 'event' && day) { const ev = state.events.find(x => x.id === d.data.id); if (ev) { ev.date = day.dataset.date; fresh.set(ev.id, 0); save(); renderGrid(); } }
   if (d.kind === 'newsticker' || d.kind === 'sticker') {
     const r = $('planner').getBoundingClientRect();
     const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
@@ -279,7 +279,7 @@ $('form').onsubmit = async e => {
       all = a === true;
     }
     Object.assign(ev, data); if (all) mates.forEach(m => Object.assign(m, data));
-  } else { ev = { id: uid(), date: $('form').dataset.date, ...data }; state.events.push(ev); }
+  } else { ev = { id: uid(), date: $('form').dataset.date, ...data }; state.events.push(ev); fresh.set(ev.id, 0); }
   save(); closeModal(); renderGrid();
 };
 $('fDelete').onclick = async () => {
@@ -570,6 +570,7 @@ function ask(msg, okLabel = 'Apagar', noLabel = 'Manter', altLabel = null) {   /
   return new Promise(res => {
     $('dlgMsg').textContent = msg; $('dlgOk').textContent = okLabel; $('dlgNo').textContent = noLabel;
     $('dlgAlt').hidden = !altLabel; if (altLabel) $('dlgAlt').textContent = altLabel;
+    $('dlg').querySelector('.actions').classList.toggle('three', !!altLabel);
     $('dlg').hidden = false; $('dlgNo').focus();
     const done = v => { $('dlg').hidden = true; dlgCancel = null; res(v); };
     $('dlgOk').onclick = () => done(true); $('dlgNo').onclick = () => done(false); $('dlgAlt').onclick = () => done('alt'); dlgCancel = () => done(false);
