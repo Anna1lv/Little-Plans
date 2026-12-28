@@ -27,13 +27,8 @@ button{font:inherit;cursor:pointer;color:inherit}
   content:"";position:absolute;left:14px;top:30px;bottom:30px;width:14px;
   background:radial-gradient(circle,var(--hole) 0 5px,transparent 6px) center top/14px 44px repeat-y;
 }
-.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:14px}
 .logo{font-family:var(--hand);font-size:2.4rem;font-weight:700;color:var(--logo);display:block;line-height:1}
 .today-tag{font-family:var(--hand);font-size:1.25rem;color:var(--soft)}
-.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.nav h1{font-size:1.9rem;margin:0 8px;min-width:210px;text-align:center;font-weight:700;text-transform:capitalize}
-.nav>button:not(.pill){width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--paper2);font-size:1.4rem;box-shadow:var(--shadow);transition:transform .2s}
-.nav>button:not(.pill):hover{transform:scale(1.1)}
 .pill{border:0;border-radius:999px;padding:8px 16px;background:var(--pink);font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.08);transition:transform .15s}
 .pill:hover{transform:translateY(-2px)}
 .pill.ghost{background:var(--paper2);border:1px solid var(--line)}
@@ -153,11 +148,39 @@ img.sticker{width:38px;height:38px;object-fit:contain;display:block}
 .sheet label>span{display:block}
 
 /* ===== Seletor de mês e ano ===== */
-.title-wrap{position:relative}
-.nav h1{margin:0 4px}
 .title-btn{font:inherit;color:inherit;text-transform:capitalize;background:none;border:0;border-radius:14px;padding:2px 14px;cursor:pointer;transition:background .2s}
 .title-btn::after{content:" ▾";font-size:.9rem;color:var(--soft)}
 .title-btn:hover{background:var(--paper2)}
+
+/* =====================================================================
+   CABEÇALHO — posições fixas: nada aqui depende do tamanho do nome do mês.
+   Três zonas: marca · navegação do mês (‹ título ›) · ações (Hoje, Limpar, Temas).
+   O layout muda pela LARGURA DO CALENDÁRIO (container query), nunca pelo texto.
+   ===================================================================== */
+.planner{container:planner / inline-size}
+.top{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "nav" "actions";gap:10px 16px;margin-bottom:14px}
+.brand{grid-area:brand;display:flex;flex-direction:column;gap:2px;min-width:0}
+.logo{white-space:nowrap}
+.today-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nav{grid-area:nav;display:grid;grid-template-columns:40px minmax(0,14rem) 40px;justify-content:center;align-items:center;column-gap:8px;width:100%}   /* coluna do título de largura FIXA (cabe o mês mais longo): as setas ficam perto e nunca se mexem */
+.nav>button:not(.pill){width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--paper2);font-size:1.4rem;box-shadow:var(--shadow);transition:transform .2s}
+.nav>button:not(.pill):hover{transform:scale(1.1)}
+.title-wrap{position:relative;display:flex;justify-content:center;min-width:0}
+.nav h1{display:flex;justify-content:center;margin:0;min-width:0;max-width:100%;font-size:1.9rem;font-weight:700;text-transform:capitalize}
+.title-btn{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* ellipsis só como rede de segurança */
+.actions{grid-area:actions;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.actions .pill{white-space:nowrap}
+@container planner (min-width:48rem){   /* calendário largo: navegação à esquerda e ações à direita, na mesma linha */
+  .top{grid-template-columns:24rem minmax(0,1fr);grid-template-areas:"brand brand" "nav actions";align-items:center}
+  .nav{justify-content:start}
+  .actions{justify-content:flex-end}
+}
+@media (min-width:701px){ .nav{grid-template-columns:40px minmax(0,18rem) 40px} }   /* título maior no tablet/computador */
+@media (max-width:700px){
+  .nav h1{font-size:clamp(1.15rem,5.6vw,1.4rem)}
+  .nav>button:not(.pill){font-size:1.2rem}
+  .title-btn{padding:2px 6px}
+}
 .monthpop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:50;width:270px;background:var(--paper2);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow);animation:pop .25s}
 .yr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-family:var(--hand);font-size:1.7rem}
 .yr button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--warm);font-size:1.2rem;line-height:1;padding:0}
@@ -197,13 +220,8 @@ img.sticker.ghost-drag{width:62px!important;height:62px!important}
   .planner{padding:14px 8px 12px;border-radius:18px}
   .planner::before{display:none}
   .stickers-layer{border-radius:18px}
-  .top{flex-direction:column;align-items:stretch;gap:8px}
-  .brand{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .logo{font-size:1.9rem}
-  .today-tag{font-size:1rem;text-align:right}
-  .nav{justify-content:center;gap:6px}
-  .nav h1{font-size:1.4rem;min-width:0;margin:0}
-  .nav>button:not(.pill){width:34px;height:34px;font-size:1.2rem}
+  .today-tag{font-size:1rem}
   .pill{padding:7px 12px;font-size:.85rem}
   .weekdays{gap:3px}
   .weekdays div{font-size:1.05rem}
@@ -443,7 +461,6 @@ img.sticker.txt.ghost-drag{height:34px!important;width:auto!important;max-width:
   .stickers-layer .sticker img.txt,.ghost-drag.sticker img.txt{height:28px;max-width:120px}
   img.sticker.txt.ghost-drag{height:28px!important;max-width:120px!important}
   /* áreas de toque confortáveis (mín. ~40px) */
-  .nav>button:not(.pill){width:40px;height:40px}
   .pill{min-height:40px}
   .swatch{width:36px;height:36px}
   .yr button{width:40px;height:40px}
